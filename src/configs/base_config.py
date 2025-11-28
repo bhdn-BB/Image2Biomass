@@ -1,6 +1,6 @@
 import torch
-
-
+from torch.utils.data import DataLoader
+import timm
 class BaseConfig:
     seed = 42
     data = {
@@ -24,35 +24,3 @@ class BaseConfig:
         "metrics": ["mae", "mse", "r2", "ev", 'mape'],
         "n_epochs": 200,
     }
-
-
-
-
-
-
-
-
-    TRAIN_IMAGES_DIR = '/kaggle/input/csiro-biomass/train'
-    TEST_IMAGES_DIR = '/kaggle/input/csiro-biomass/test'
-
-    TRAIN_PATH = '/kaggle/input/csiro-biomass/train.csv'
-    TEST_PATH = '/kaggle/input/csiro-biomass/test.csv'
-
-    METADATA = [
-        'Sampling_Date', 'State', 'Species',
-        'Pre_GSHH_NDVI', 'Height_Ave_cm', 'target_name'
-    ]
-
-
-
-class CFG:
-
-    training = {
-        "optimizer": {"lr": 1e-3},
-        "scheduler": {},
-        "loss": nn.MSELoss,
-        "metrics": ["mae", "rmse"],
-        "n_epochs": 5,
-    }
-
-cfg = CFG()
