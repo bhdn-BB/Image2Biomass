@@ -14,29 +14,72 @@ class BiomassDataset(torch.utils.data.Dataset):
             dataframe,
             base_path,
             train=True,
-            transform=None
-    ):
+            transform=None,
+            mixup_params=None,
+    ) -> None:
+
         self.df = dataframe
         self.base_path = base_path
         self.train = train
-        self.transform = transform or A.Compose([ToTensorV2()])
+
         self.image2sequence = self.df.groupby('image_path').indices
+        self.image_keys = list(self.image2sequence.keys())
+
+        self.transform = transform or A.Compose([ToTensorV2()])
+        self.mixup_params = mixup_params or {
+            "prob": 0.0,
+            "alpha": 0.0,
+            "hard_target": False
+        }
 
     def __len__(self) -> int:
-        return len(self.image2sequence)
+        return len(self.image_keys)
 
-    def __getitem__(self, idx):
-        image_path = list(self.image2sequence.keys())[idx]
+    def load_item(self, image_path):
         indices = self.image2sequence[image_path]
         rows = self.df.iloc[indices]
+
         path = os.path.join(self.base_path, image_path)
         image = Image.open(path).convert("RGB")
-        image = self.transform(image=np.array(image))['image']
+
+        image = self.transform(image=np.array(image))["image"]
+
+        targets = torch.tensor(
+            rows["target"].values, dtype=torch.float32
+        )
+        metadata = rows[METADATA].to_dict(orient="records")
+        return image, targets, metadata
+
+    def apply_mixup(self, image, targets):
+
+        if np.random.rand() > self.mixup_params["prob"]:
+            return image, targets
+
+        alpha = self.mixup_params["alpha"]
+        lam = np.random.beta(alpha, alpha)
+
+        j = np.random.randint(0, len(self.image_keys))
+        mix_image_path = self.image_keys[j]
+        image2, targets2, _ = self.load_item(mix_image_path)
+
+        image = lam * image + (1 - lam) * image2
+        targets = lam * targets + (1 - lam) * targets2
+
+        if self.mixup_params["hard_target"]:
+            idx = targets.argmax() if len(targets.shape) > 0 else int(targets > 0.5)
+            targets = torch.zeros_like(targets)
+            targets[idx] = 1.0
+        return image, targets
+
+    def __getitem__(self, idx):
+
+        image_path = self.image_keys[idx]
+        image, targets, metadata = self.load_item(image_path)
+
+        if self.train and self.mixup_params and self.mixup_params["alpha"] > 0:
+            image, targets = self.apply_mixup(image, targets)
+
         if self.train:
-            targets = torch.tensor(
-                rows['target'].values, dtype=torch.float32
-            )
-            metadata = rows[METADATA].to_dict(orient='records')
-            return image, {'targets': targets, 'metadata': metadata}
+            return image, {"targets": targets, "metadata": metadata}
         else:
             return image
