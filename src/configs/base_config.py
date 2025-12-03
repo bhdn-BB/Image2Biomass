@@ -1,6 +1,5 @@
 import torch
-from torch.utils.data import DataLoader
-import timm
+
 class BaseConfig:
     seed = 42
     data = {
@@ -24,3 +23,8 @@ class BaseConfig:
         "metrics": ["mae", "mse", "r2", "ev", 'mape'],
         "n_epochs": 200,
     }
+    target_metadata = [
+        'Sampling_Date', 'State', 'Species',
+        'Pre_GSHH_NDVI', 'Height_Ave_cm', 'target_name'
+    ]
+    WEIGHTS_R2 = [0.1, 0.1, 0.1, 0.2, 0.5]
