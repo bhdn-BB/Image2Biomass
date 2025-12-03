@@ -1,4 +1,3 @@
-import time
 import lightning
 
 
@@ -10,9 +9,9 @@ class LitRegressionTrainer(lightning.LightningModule):
         optimizer,
         scheduler,
         scheduler_params,
-        batch_key: str,
-        metric_input_key: str,
-        metric_output_key: str,
+        batch_key,
+        metric_input_key,
+        metric_output_key,
         val_metrics,
         train_metrics=None,
     ):
@@ -38,106 +37,41 @@ class LitRegressionTrainer(lightning.LightningModule):
         return united
 
     def training_step(self, batch, batch_idx):
-
-        start = time.time()
         losses, inputs, outputs = self._forward(self, batch, epoch=self.current_epoch)
-        model_time = time.time() - start
-
         if self._train_metrics is not None:
             self._train_metrics.update(
                 outputs[self._metric_output_key],
                 inputs[self._metric_input_key]
             )
-
-        # log losses
-        for k, v in losses.items():
-            self.log(
-                f"train/{k}",
-                v,
-                on_step=True,
-                on_epoch=False,
-                prog_bar=True,
-                batch_size=inputs[self._batch_key].shape[0],
-                sync_dist=True,
-            )
-            self.log(
-                f"train/avg_{k}",
-                v,
-                on_step=False,
-                on_epoch=True,
-                batch_size=inputs[self._batch_key].shape[0],
-                sync_dist=True,
-            )
-
-        # log model time
-        self.log(
-            "train/model_time",
-            model_time,
-            on_step=True,
-            on_epoch=False,
-            batch_size=1,
-            sync_dist=True,
-        )
-        self.log(
-            "train/avg_model_time",
-            model_time,
+        self.log_dict(
+            {f"train/avg_{k}": v for k, v in losses.items()},
             on_step=False,
             on_epoch=True,
-            batch_size=1,
+            batch_size=inputs[self._batch_key].shape[0],
             sync_dist=True,
+            prog_bar=True
         )
-
         return self._aggregate(losses, inputs, outputs)
 
     def validation_step(self, batch, batch_idx):
-
-        start = time.time()
         losses, inputs, outputs = self._forward(self, batch, epoch=self.current_epoch)
-        model_time = time.time() - start
-
-        self._val_metrics.update(
-            outputs[self._metric_output_key],
-            inputs[self._metric_input_key]
-        )
-
-        for k, v in losses.items():
-            self.log(
-                f"valid/{k}",
-                v,
-                on_step=True,
-                on_epoch=False,
-                batch_size=inputs[self._batch_key].shape[0],
-                sync_dist=True,
+        if self._val_metrics is not None:
+            self._val_metrics.update(
+                outputs[self._metric_output_key],
+                inputs[self._metric_input_key]
             )
-            self.log(
-                f"valid/avg_{k}",
-                v,
-                on_step=False,
-                on_epoch=True,
-                batch_size=inputs[self._batch_key].shape[0],
-                sync_dist=True,
-            )
-
-        self.log(
-            "valid/model_time",
-            model_time,
-            on_step=True,
-            on_epoch=False,
-            batch_size=1,
-            sync_dist=True,
-        )
-        self.log(
-            "valid/avg_model_time",
-            model_time,
+        self.log_dict(
+            {f"valid/avg_{k}": v for k, v in losses.items()},
             on_step=False,
             on_epoch=True,
-            batch_size=1,
-            sync_dist=True,
+            batch_size=inputs[self._batch_key].shape[0],
+            sync_dist=True
         )
-
         return self._aggregate(losses, inputs, outputs)
 
     def on_validation_epoch_end(self):
+        if self._val_metrics is None:
+            return
         metric_values = self._val_metrics.compute()
         self.log_dict(
             {"valid/" + k: v for k, v in metric_values.items()},
@@ -160,6 +94,10 @@ class LitRegressionTrainer(lightning.LightningModule):
         self._train_metrics.reset()
 
     def configure_optimizers(self):
-        cfg = {"scheduler": self._scheduler}
-        cfg.update(self._scheduler_params)
-        return ([self._optimizer], [cfg])
+        return {
+            "optimizer": self._optimizer,
+            "lr_scheduler": {
+                "scheduler": self._scheduler,
+                **self._scheduler_params
+            }
+        }
