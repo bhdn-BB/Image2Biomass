@@ -6,9 +6,9 @@ def get_image_augmentations():
     return A.Compose([
         A.HorizontalFlip(p=0.5),
         A.ShiftScaleRotate(
-            shift_limit=0.1,  # зсув ±10%
-            scale_limit=0.2,  # масштаб ±20%
-            rotate_limit=15,  # обертання ±15°
+            shift_limit=0.1,
+            scale_limit=0.2,
+            rotate_limit=15,
             p=0.7
         ),
         A.Affine(
