@@ -3,7 +3,7 @@ import torch.nn as nn
 from typing import List, Union, Dict
 from g_mean_pooling_blosck import GeMeanPooling
 
-class RegressionHead(nn.Module):
+class MasModel(nn.Module):
     def __init__(
         self,
         backbone,
