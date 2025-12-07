@@ -4,7 +4,7 @@ from PIL import Image
 import numpy as np
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
-
+from ..utils.balancing_colors import balance_color_channel
 
 class BiomassDataset(torch.utils.data.Dataset):
 
@@ -14,6 +14,7 @@ class BiomassDataset(torch.utils.data.Dataset):
             base_path,
             metadata_cols,
             train=True,
+            balancing_color=None,
             transform=None,
             mixup_params=None,
     ) -> None:
@@ -22,6 +23,7 @@ class BiomassDataset(torch.utils.data.Dataset):
         self.base_path = base_path
         self.train = train
         self.metadata_cols = metadata_cols
+        self.balancing_colors = balancing_color
 
         self.image2sequence = self.df.groupby('image_path').indices
         self.image_keys = list(self.image2sequence.keys())
@@ -67,6 +69,8 @@ class BiomassDataset(torch.utils.data.Dataset):
     def __getitem__(self, idx):
         image_path = self.image_keys[idx]
         image, targets, metadata = self.load_item(image_path)
+        if self.balancing_colors is not None:
+            image = balance_color_channel(image, self.balancing_colors)
         if self.train and self.mixup_params and self.mixup_params["alpha"] > 0:
             image, targets = self.apply_mixup(image, targets)
         if self.train:
