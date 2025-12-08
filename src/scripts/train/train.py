@@ -10,6 +10,7 @@ import pytorch_lightning as pl
 import lightning
 from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.loggers import WandbLogger
+from transformers import AutoModel
 
 from config import seed, WanDBConfig, CallbackConfig
 from src.datasets.biomass_dataset import BiomassDataset
@@ -62,7 +63,7 @@ def main():
     train_data_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE)
     val_data_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE)
 
-    model_dinov2 = torch.hub.load(MODEL_PATH, MODEL_NAME)
+    model_dinov2 = AutoModel.from_pretrained("facebook/dinov2-base")
     optimizer = torch.optim.Adam(model_dinov2.parameters(), lr=1e-3)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
