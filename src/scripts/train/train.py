@@ -63,10 +63,11 @@ def main():
     val_data_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE)
 
     model_dinov2 = torch.hub.load(MODEL_PATH, MODEL_NAME)
-    optimizer = torch.optim.Adam(model_dinov2.parameters())
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+    optimizer = torch.optim.Adam(model_dinov2.parameters(), lr=1e-3)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
-        patience=10,
+        T_max=N_EPOCHS * len(train_data_loader),
+        eta_min=1e-6,
     )
 
     lightning_model = LitRegressionTrainer(
