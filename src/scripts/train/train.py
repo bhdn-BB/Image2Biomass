@@ -10,13 +10,12 @@ import pytorch_lightning as pl
 import lightning
 from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.loggers import WandbLogger
-from transformers import AutoModel
 
 from config import seed, WanDBConfig, CallbackConfig
 from src.datasets.biomass_dataset import BiomassDataset
 from src.trainers.lit_trainer import LitRegressionTrainer
 from src.metrics.regression_metrics import KEY2REGRESSION_METRICS
-from src.models.dino_backbone import DinoBackbone
+from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
 from src.models.regression_head import MasModel
 
 MODEL_PATH = "facebook/dinov2-base"
@@ -60,12 +59,6 @@ def create_dataset(test_size=0.2, seed=42):
 
     return train_dataset, val_dataset
 
-def get_backbone_out_dims(backbone, img_size=224):
-    dummy = torch.zeros(1, 3, img_size, img_size)
-    with torch.no_grad():
-        feature_maps = backbone(dummy)
-    return [fm.shape[1] for fm in feature_maps]
-
 
 def main():
     seed_everything(seed=seed)
@@ -74,16 +67,13 @@ def main():
     val_data_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE)
 
     backbone = DinoBackbone("vit_large_patch14_dinov2")
-
     backbone_out_dims = get_backbone_out_dims(backbone)
-
     print("Detected feature dims:", backbone_out_dims)
-    # → e.g. [384, 768, 1536, 1536]
 
     model = MasModel(
         backbone=backbone,
         backbone_out_dims=backbone_out_dims,
-        n_targets=1,
+        n_targets=2,
         dropout_output=0.2,
         pool_type="gem",
     )
@@ -163,7 +153,8 @@ def main():
         train_dataloaders=train_data_loader,
         val_dataloaders=val_data_loader,
     )
-
+    final_model_path = os.path.join(ckpt_dir, "final_model.pth")
+    torch.save(model.state_dict(), final_model_path)
     wandb.finish()
 
 if __name__ == "__main__":
