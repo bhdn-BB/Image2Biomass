@@ -16,8 +16,11 @@ from config import seed, WanDBConfig, CallbackConfig
 from src.datasets.biomass_dataset import BiomassDataset
 from src.trainers.lit_trainer import LitRegressionTrainer
 from src.metrics.regression_metrics import KEY2REGRESSION_METRICS
+from src.models.dino_backbone import DinoBackbone
+from src.models.regression_head import MasModel
 
-MODEL_PATH = ""
+MODEL_PATH = "facebook/dinov2-base"
+MODEL_CACHE_DIR = "./dinov2-base"
 MODEL_NAME = ""
 DATASET_PATH = ""
 IMG_BASE_PATH = ""
@@ -57,14 +60,40 @@ def create_dataset(test_size=0.2, seed=42):
 
     return train_dataset, val_dataset
 
+def get_backbone_out_dims(backbone, img_size=224):
+    dummy = torch.zeros(1, 3, img_size, img_size)
+    with torch.no_grad():
+        feature_maps = backbone(dummy)
+    return [fm.shape[1] for fm in feature_maps]
+
+
 def main():
     seed_everything(seed=seed)
     train_dataset, val_dataset = create_dataset_k_fold() if USE_K_FOLD else create_dataset(seed=seed)
     train_data_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE)
     val_data_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE)
 
-    model_dinov2 = AutoModel.from_pretrained("facebook/dinov2-base")
-    optimizer = torch.optim.Adam(model_dinov2.parameters(), lr=1e-3)
+    backbone = DinoBackbone("vit_large_patch14_dinov2")
+
+    backbone_out_dims = get_backbone_out_dims(backbone)
+
+    print("Detected feature dims:", backbone_out_dims)
+    # → e.g. [384, 768, 1536, 1536]
+
+    model = MasModel(
+        backbone=backbone,
+        backbone_out_dims=backbone_out_dims,
+        n_targets=1,
+        dropout_output=0.2,
+        pool_type="gem",
+    )
+
+    optimizer = torch.optim.Adam([
+        {"params": model.backbone.parameters(), "lr": 1e-5},
+        {"params": model.pool.parameters(), "lr": 5e-4},
+        {"params": model.head.parameters(), "lr": 1e-3},
+    ])
+
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
         T_max=N_EPOCHS * len(train_data_loader),
@@ -72,7 +101,7 @@ def main():
     )
 
     lightning_model = LitRegressionTrainer(
-        model=model_dinov2,
+        model=model,
         forward=None,
         optimizer=optimizer,
         scheduler=scheduler,
