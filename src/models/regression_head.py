@@ -1,7 +1,44 @@
 import torch
 import torch.nn as nn
-from typing import List, Union, Dict
+
 from src.models.g_mean_pooling_blosck import GeMeanPooling
+
+class MasForward(nn.Module):
+    def __init__(
+        self,
+        loss_function,
+        output_key="preds",
+        input_key="targets",
+        return_emb=False,
+    ):
+        super().__init__()
+        self.loss_function = loss_function
+        self.output_key = output_key
+        self.input_key = input_key
+        self.return_emb = return_emb
+
+    def forward(self, runner, batch, epoch=None):
+        specs = torch.nn.functional.interpolate(
+            batch,
+            size=(518, 518),
+            mode="bilinear",
+            align_corners=False,
+        )
+        if specs.dtype == torch.uint8:
+            specs = specs.float() / 255.0
+        print(specs.dtype, specs.min(), specs.max())
+
+        output = runner.model(specs, return_emb=self.return_emb)
+
+        inputs = {
+            "specs": specs,
+        }
+
+        losses = {"loss": self.loss_function(output[self.output_key], inputs["specs"])}
+
+        return losses, inputs, output
+
+
 
 class MasModel(nn.Module):
     def __init__(

@@ -4,6 +4,7 @@ import wandb
 import pandas as pd
 from sklearn.model_selection import KFold, train_test_split
 import torch
+import torch.nn as nn
 from torch.utils.data import DataLoader
 from torchmetrics import MetricCollection
 import pytorch_lightning as pl
@@ -16,7 +17,7 @@ from src.datasets.biomass_dataset import BiomassDataset
 from src.trainers.lit_trainer import LitRegressionTrainer
 from src.metrics.regression_metrics import KEY2REGRESSION_METRICS
 from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
-from src.models.regression_head import MasModel
+from src.models.regression_head import MasModel, MasForward
 
 MODEL_PATH = "facebook/dinov2-base"
 MODEL_CACHE_DIR = "./dinov2-base"
@@ -97,9 +98,17 @@ def main():
         eta_min=1e-6,
     )
 
+    forward = MasForward(
+        loss_function=nn.MSELoss(),
+        output_key="preds",
+        input_key="targets",
+        return_emb=False,
+    )
+
+
     lightning_model = LitRegressionTrainer(
         model=model,
-        forward=None,
+        forward=forward,
         optimizer=optimizer,
         scheduler=scheduler,
         scheduler_params=scheduler.state_dict(),
