@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import timm
 
-def get_backbone_out_dims(backbone, img_size=224):
+def get_backbone_out_dims(backbone, img_size=518):
     dummy = torch.zeros(1, 3, img_size, img_size)
     with torch.no_grad():
         feature_maps = backbone(dummy)

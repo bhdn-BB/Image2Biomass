@@ -7,9 +7,16 @@ from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
 from src.models.regression_head import MasModel
 
 MODEL_PATH = "path/to/final_model.pth"
-DATASET_PATH = ""
-IMG_BASE_PATH = ""
-METADATA_COLS = []
+DATASET_PATH = "/kaggle/input/csiro-biomass/test.csv"
+IMG_BASE_PATH = "/kaggle/input/csiro-biomass/"
+METADATA_COLS = [
+    "image_path",
+    "Sampling_Date",
+    "State",
+    "Species",
+    "Pre_GSHH_NDVI",
+    "Height_Ave_cm",
+]
 
 
 if __name__ == '__main__':

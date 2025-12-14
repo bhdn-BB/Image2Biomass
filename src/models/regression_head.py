@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 from typing import List, Union, Dict
-from g_mean_pooling_blosck import GeMeanPooling
+from src.models.g_mean_pooling_blosck import GeMeanPooling
 
 class MasModel(nn.Module):
     def __init__(

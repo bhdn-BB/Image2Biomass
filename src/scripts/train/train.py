@@ -21,9 +21,16 @@ from src.models.regression_head import MasModel
 MODEL_PATH = "facebook/dinov2-base"
 MODEL_CACHE_DIR = "./dinov2-base"
 MODEL_NAME = ""
-DATASET_PATH = ""
-IMG_BASE_PATH = ""
-METADATA_COLS = []
+DATASET_PATH = "/kaggle/input/csiro-biomass/train.csv"
+IMG_BASE_PATH = "/kaggle/input/csiro-biomass/"
+METADATA_COLS = [
+    "image_path",
+    "Sampling_Date",
+    "State",
+    "Species",
+    "Pre_GSHH_NDVI",
+    "Height_Ave_cm",
+]
 USE_K_FOLD = False
 BATCH_SIZE = 8
 N_EPOCHS = 10
@@ -99,8 +106,14 @@ def main():
         batch_key="specs",
         metric_input_key="targets",
         metric_output_key="preds",
-        val_metrics=MetricCollection(KEY2REGRESSION_METRICS),
-        train_metrics=MetricCollection(KEY2REGRESSION_METRICS),
+        val_metrics=MetricCollection({
+            name: cls()
+            for name, cls in KEY2REGRESSION_METRICS.items()
+        }),
+        train_metrics=MetricCollection({
+            name: cls()
+            for name, cls in KEY2REGRESSION_METRICS.items()
+        }),
     )
 
     wandb_config = WanDBConfig(name="test-run")
@@ -119,6 +132,7 @@ def main():
         dirpath=ckpt_dir,
         save_top_k=callback_config.n_checkpoints_to_save,
         mode=callback_config.metric_mode,
+        monitor=callback_config.monitor,
         save_last=callback_config.save_last,
         save_on_exception=callback_config.save_on_exception,
         auto_insert_metric_name=callback_config.auto_insert_metric_name,
