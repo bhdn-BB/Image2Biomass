@@ -64,7 +64,7 @@ def create_dataset(test_size=0.2, seed=42):
     )
 
     train_dataset = BiomassDataset(train_df, IMG_BASE_PATH, METADATA_COLS, train=True)
-    val_dataset = BiomassDataset(val_df, IMG_BASE_PATH, METADATA_COLS, train=False)
+    val_dataset = BiomassDataset(val_df, IMG_BASE_PATH, METADATA_COLS, train=True)
 
     return train_dataset, val_dataset
 

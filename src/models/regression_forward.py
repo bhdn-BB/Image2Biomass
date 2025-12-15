@@ -13,6 +13,9 @@ class RegressionForward(nn.Module):
         self.input_key = input_key
 
     def forward(self, runner, batch, epoch=None):
+        print(">>>>>>>>>>>>>>>>>>>>>>")
+        print(type(batch))
+        print(">>>>>>>>>>>>>>>>>>>>>>")
         images, targets_dict = batch
         targets = targets_dict[self.input_key]
         output = runner.model(images)

@@ -73,7 +73,19 @@ class BiomassDataset(torch.utils.data.Dataset):
             image = balance_color_channel(image, self.balancing_colors)
         if self.train and self.mixup_params and self.mixup_params["alpha"] > 0:
             image, targets = self.apply_mixup(image, targets)
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+        print("train flag:", self.train)
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+        print("targets shape", targets.shape)
+        print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
         if self.train:
-            return {"specs": image, "targets": targets, "metadata": metadata}
+            data = {"targets": targets, "metadata": metadata}
+            print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+            print(type(data))
+            print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+            return image, {"targets": targets, "metadata": metadata}
         else:
+            print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
+            print(type(image))
+            print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
             return image

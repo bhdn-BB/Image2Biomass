@@ -37,9 +37,9 @@ class LitRegressionTrainer(lightning.LightningModule):
         return united
 
     def training_step(self, batch, batch_idx):
-        print(type(batch))
-        if isinstance(batch, tuple):
-            print(len(batch), type(batch[0]), type(batch[1]))
+        print(">>>>>>>>>>>>>>>>>>>>>>>")
+        print("training step")
+        print(">>>>>>>>>>>>>>>>>>>>>>>")
         losses, inputs, outputs = self._forward(self, batch, epoch=self.current_epoch)
         if self._train_metrics is not None:
             self._train_metrics.update(
@@ -57,9 +57,9 @@ class LitRegressionTrainer(lightning.LightningModule):
         return self._aggregate(losses, inputs, outputs)
 
     def validation_step(self, batch, batch_idx):
-        print(type(batch))
-        if isinstance(batch, tuple):
-            print(len(batch), type(batch[0]), type(batch[1]))
+        print(">>>>>>>>>>>>>>>>>>>>>>>")
+        print("validation step")
+        print(">>>>>>>>>>>>>>>>>>>>>")
         losses, inputs, outputs = self._forward(self, batch, epoch=self.current_epoch)
         if self._val_metrics is not None:
             self._val_metrics.update(
