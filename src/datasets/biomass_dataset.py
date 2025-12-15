@@ -74,6 +74,6 @@ class BiomassDataset(torch.utils.data.Dataset):
         if self.train and self.mixup_params and self.mixup_params["alpha"] > 0:
             image, targets = self.apply_mixup(image, targets)
         if self.train:
-            return image, {"targets": targets, "metadata": metadata}
+            return {"specs": image, "targets": targets, "metadata": metadata}
         else:
             return image

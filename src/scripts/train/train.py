@@ -17,7 +17,8 @@ from src.datasets.biomass_dataset import BiomassDataset
 from src.trainers.lit_trainer import LitRegressionTrainer
 from src.metrics.regression_metrics import KEY2REGRESSION_METRICS
 from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
-from src.models.regression_head import MasModel, MasForward
+from src.models.regression_head import MasModel
+from src.models.regression_forward import RegressionForward
 
 MODEL_PATH = "facebook/dinov2-base"
 MODEL_CACHE_DIR = "./dinov2-base"
@@ -62,7 +63,7 @@ def create_dataset(test_size=0.2, seed=42):
         random_state=seed
     )
 
-    train_dataset = BiomassDataset(train_df, IMG_BASE_PATH, METADATA_COLS)
+    train_dataset = BiomassDataset(train_df, IMG_BASE_PATH, METADATA_COLS, train=True)
     val_dataset = BiomassDataset(val_df, IMG_BASE_PATH, METADATA_COLS, train=False)
 
     return train_dataset, val_dataset
@@ -81,7 +82,7 @@ def main():
     model = MasModel(
         backbone=backbone,
         backbone_out_dims=backbone_out_dims,
-        n_targets=2,
+        n_targets=5,
         dropout_output=0.2,
         pool_type="gem",
     )
@@ -98,11 +99,10 @@ def main():
         eta_min=1e-6,
     )
 
-    forward = MasForward(
+    forward = RegressionForward(
         loss_function=nn.MSELoss(),
         output_key="preds",
         input_key="targets",
-        return_emb=False,
     )
 
 
