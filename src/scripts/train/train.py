@@ -17,7 +17,7 @@ from src.datasets.biomass_dataset import BiomassDataset
 from src.trainers.lit_trainer import LitRegressionTrainer
 from src.metrics.regression_metrics import KEY2REGRESSION_METRICS
 from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
-from src.models.regression_head import MasModel
+from src.models.mas_model import MasModel
 from src.models.regression_forward import RegressionForward
 
 MODEL_PATH = "facebook/dinov2-base"
