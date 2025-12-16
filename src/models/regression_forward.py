@@ -1,5 +1,12 @@
 import torch.nn as nn
 
+image_interpolate = lambda image: nn.functional.interpolate(
+    image,
+    size=(518, 518),
+    mode="bilinear",
+    align_corners=False,
+).squeeze(0)
+
 class RegressionForward(nn.Module):
     def __init__(
             self,
@@ -13,14 +20,17 @@ class RegressionForward(nn.Module):
         self.input_key = input_key
 
     def forward(self, runner, batch, epoch=None):
-        print(">>>>>>>>>>>>>>>>>>>>>>")
-        print(type(batch))
-        print(">>>>>>>>>>>>>>>>>>>>>>")
         images, targets_dict = batch
+        print(">>>>>>>>>>>>>>>>>>>>")
+        print(type(images))
+        print(images.shape)
+        print(">>>>>>>>>>>>>>>>>>>>")
+        interpolated_images = image_interpolate(images)
+        interpolated_images = interpolated_images.float() / 255.0
         targets = targets_dict[self.input_key]
-        output = runner.model(images)
+        output = runner.model(interpolated_images, return_emb=False)
         inputs = {
-            "images": images,
+            "specs": interpolated_images,
             "targets": targets,
         }
         losses = {

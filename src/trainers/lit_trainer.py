@@ -37,9 +37,6 @@ class LitRegressionTrainer(lightning.LightningModule):
         return united
 
     def training_step(self, batch, batch_idx):
-        print(">>>>>>>>>>>>>>>>>>>>>>>")
-        print("training step")
-        print(">>>>>>>>>>>>>>>>>>>>>>>")
         losses, inputs, outputs = self._forward(self, batch, epoch=self.current_epoch)
         if self._train_metrics is not None:
             self._train_metrics.update(
