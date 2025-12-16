@@ -54,9 +54,6 @@ class LitRegressionTrainer(lightning.LightningModule):
         return self._aggregate(losses, inputs, outputs)
 
     def validation_step(self, batch, batch_idx):
-        print(">>>>>>>>>>>>>>>>>>>>>>>")
-        print("validation step")
-        print(">>>>>>>>>>>>>>>>>>>>>")
         losses, inputs, outputs = self._forward(self, batch, epoch=self.current_epoch)
         if self._val_metrics is not None:
             self._val_metrics.update(
