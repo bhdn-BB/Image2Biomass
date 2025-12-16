@@ -33,9 +33,17 @@ METADATA_COLS = [
     "Pre_GSHH_NDVI",
     "Height_Ave_cm",
 ]
+TARGET_NAMES = [
+    "Dry_Clover_g",
+    "Dry_Dead_g",
+    "Dry_Green_g",
+    "Dry_Total_g",
+    "GDM_g"
+]
 USE_K_FOLD = False
 BATCH_SIZE = 8
 N_EPOCHS = 10
+
 
 def seed_everything(seed: int) -> None:
     deterministic = True if seed else False
@@ -43,19 +51,38 @@ def seed_everything(seed: int) -> None:
         pl.seed_everything(seed=seed, workers=True)
     return deterministic
 
+def prepare_df(df, meta_cols):
+    meta_df = (
+        df[meta_cols]
+        .groupby("image_path", as_index=False)
+        .agg("first")
+    )
+    pivot_df = (
+        df
+        .pivot_table(
+            index="image_path",
+            columns="target_name",
+            values="target",
+            aggfunc="first"
+        )
+        .reset_index()
+    )
+    return meta_df.merge(pivot_df, on="image_path")
+
 def create_dataset_k_fold():
     df = pd.read_csv(DATASET_PATH)
+    df = prepare_df(df, METADATA_COLS)
     kf = KFold(n_splits=5, shuffle=True, random_state=seed)
     result = next(kf.split(df), None)
     train = df.iloc[result[0]]
-    train_dataset = BiomassDataset(train, IMG_BASE_PATH, METADATA_COLS)
+    train_dataset = BiomassDataset(train, IMG_BASE_PATH, METADATA_COLS, TARGET_NAMES)
     val = df.iloc[result[1]]
-    val_dataset = BiomassDataset(val, IMG_BASE_PATH, METADATA_COLS, train=False)
+    val_dataset = BiomassDataset(val, IMG_BASE_PATH, METADATA_COLS, TARGET_NAMES, train=False)
     return train_dataset, val_dataset
 
 def create_dataset(test_size=0.2, seed=42):
     df = pd.read_csv(DATASET_PATH)
-
+    df = prepare_df(df, METADATA_COLS)
     train_df, val_df = train_test_split(
         df,
         test_size=test_size,
@@ -63,8 +90,8 @@ def create_dataset(test_size=0.2, seed=42):
         random_state=seed
     )
 
-    train_dataset = BiomassDataset(train_df, IMG_BASE_PATH, METADATA_COLS, train=True)
-    val_dataset = BiomassDataset(val_df, IMG_BASE_PATH, METADATA_COLS, train=True)
+    train_dataset = BiomassDataset(train_df, IMG_BASE_PATH, METADATA_COLS, TARGET_NAMES, train=True)
+    val_dataset = BiomassDataset(val_df, IMG_BASE_PATH, METADATA_COLS, TARGET_NAMES, train=True)
 
     return train_dataset, val_dataset
 

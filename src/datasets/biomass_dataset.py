@@ -13,6 +13,7 @@ class BiomassDataset(torch.utils.data.Dataset):
             dataframe,
             base_path,
             metadata_cols,
+            target_cols,
             train=True,
             balancing_color=None,
             transform=None,
@@ -23,10 +24,11 @@ class BiomassDataset(torch.utils.data.Dataset):
         self.base_path = base_path
         self.train = train
         self.metadata_cols = metadata_cols
+        self.target_cols = target_cols
         self.balancing_colors = balancing_color
 
-        self.image2sequence = self.df.groupby('image_path').indices
-        self.image_keys = list(self.image2sequence.keys())
+        # self.image2sequence = self.df.groupby('image_path').indices
+        # self.image_keys = list(self.image2sequence.keys())
 
         self.transform = transform or A.Compose([ToTensorV2()])
         self.mixup_params = mixup_params or {
@@ -36,18 +38,18 @@ class BiomassDataset(torch.utils.data.Dataset):
         }
 
     def __len__(self) -> int:
-        return len(self.image_keys)
+        return self.df.shape[0]
 
-    def load_item(self, image_path):
-        indices = self.image2sequence[image_path]
-        rows = self.df.iloc[indices]
+    def load_item(self, idx):
+        row = self.df.iloc[idx]
+        image_path = row['image_path']
         path = os.path.join(self.base_path, image_path)
         image = Image.open(path).convert("RGB")
         image = self.transform(image=np.array(image))["image"]
-        targets = torch.tensor(
-            rows["target"].values, dtype=torch.float32
+        targets = torch.from_numpy(
+            row[self.target_cols].to_numpy(dtype=np.float32)
         )
-        metadata = rows[self.metadata_cols].to_dict(orient="records")
+        metadata = row[self.metadata_cols].to_dict()
         return image, targets, metadata
 
     def apply_mixup(self, image, targets):
@@ -55,8 +57,8 @@ class BiomassDataset(torch.utils.data.Dataset):
             return image, targets
         alpha = self.mixup_params["alpha"]
         lam = np.random.beta(alpha, alpha)
-        j = np.random.randint(0, len(self.image_keys))
-        mix_image_path = self.image_keys[j]
+        j = np.random.randint(0, self.__len__())
+        mix_image_path = self.df.iloc[j]['image_path']
         image2, targets2, _ = self.load_item(mix_image_path)
         image = lam * image + (1 - lam) * image2
         targets = lam * targets + (1 - lam) * targets2
@@ -67,8 +69,7 @@ class BiomassDataset(torch.utils.data.Dataset):
         return image, targets
 
     def __getitem__(self, idx):
-        image_path = self.image_keys[idx]
-        image, targets, metadata = self.load_item(image_path)
+        image, targets, metadata = self.load_item(idx)
         if self.balancing_colors is not None:
             image = balance_color_channel(image, self.balancing_colors)
         if self.train and self.mixup_params and self.mixup_params["alpha"] > 0:
@@ -79,10 +80,6 @@ class BiomassDataset(torch.utils.data.Dataset):
         print("targets shape", targets.shape)
         print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
         if self.train:
-            data = {"targets": targets, "metadata": metadata}
-            print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
-            print(type(data))
-            print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
             return image, {"targets": targets, "metadata": metadata}
         else:
             print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>")
