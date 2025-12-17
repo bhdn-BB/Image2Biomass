@@ -13,7 +13,7 @@ class WanDBConfig:
 class CallbackConfig:
     n_checkpoints_to_save: int = 3
     metric_mode: str = "max"
-    monitor: str = "val_loss"
+    monitor: str = "valid/r2"
     save_last: bool = True
     save_on_exception: bool = True
     auto_insert_metric_name: bool = True

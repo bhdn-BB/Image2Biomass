@@ -41,7 +41,7 @@ TARGET_NAMES = [
     "GDM_g"
 ]
 USE_K_FOLD = False
-BATCH_SIZE = 8
+BATCH_SIZE = 2
 N_EPOCHS = 10
 
 
@@ -178,17 +178,20 @@ def main():
     )
 
     if torch.cuda.is_available():
-        accelerator = "cuda"
+        accelerator = "gpu"
+        devices = 1
     elif torch.backends.mps.is_available():
         accelerator = "mps"
+        devices = 1
         print("MPS device found.")
     else:
         accelerator = "cpu"
+        devices = 1
 
     trainer = lightning.Trainer(
         accelerator=accelerator,
-        devices="auto",
-        precision="16-mixed",
+        devices=devices,
+        precision="bf16-mixed",
         strategy="auto",
         max_epochs=N_EPOCHS,
         logger=wandb_logger,
