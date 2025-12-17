@@ -12,7 +12,7 @@ class Inference:
         self.quantization_cfg = quantization_cfg
 
 
-    def _load_model(
+    def load_model(
             self,
             model_path: Optional[str],
             model_cfg: Optional[Dict]

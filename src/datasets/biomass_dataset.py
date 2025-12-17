@@ -77,4 +77,4 @@ class BiomassDataset(torch.utils.data.Dataset):
         if self.train:
             return image, {"targets": targets, "metadata": metadata}
         else:
-            return image
+            return image, metadata
