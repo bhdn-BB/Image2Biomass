@@ -6,7 +6,7 @@ import torch.nn as nn
 from src.inference.inference import Inference
 from src.datasets.biomass_dataset import BiomassDataset
 from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
-from src.models.regression_head import MasModel
+from src.models.mas_model import MasModel
 
 MODEL_PATH = "path/to/final_model.pth"
 DATASET_PATH = "/kaggle/input/csiro-biomass/test.csv"

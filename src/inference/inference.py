@@ -2,7 +2,7 @@ from typing import Optional, Dict
 
 import torch
 
-from src.models.regression_head import MasModel
+from src.models.mas_model import MasModel
 
 
 class Inference:
