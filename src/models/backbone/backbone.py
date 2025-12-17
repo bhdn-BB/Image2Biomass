@@ -14,7 +14,7 @@ class Backbone(ABC, torch.nn.Module):
         self.pretrained = pretrained
 
     @abstractmethod
-    def get_backbone(self):
+    def __get_backbone(self):
         pass
 
     @abstractmethod
