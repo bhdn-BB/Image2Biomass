@@ -48,7 +48,7 @@ class BiomassDataset(torch.utils.data.Dataset):
         image = self.transform(image=np.array(image))["image"]
         targets = torch.from_numpy(
             row[self.target_cols].to_numpy(dtype=np.float32)
-        )
+        ) if self.train else None
         metadata = row[self.metadata_cols].to_dict()
         return image, targets, metadata
 

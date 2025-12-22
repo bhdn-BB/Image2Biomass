@@ -8,7 +8,7 @@ from src.datasets.biomass_dataset import BiomassDataset
 from src.models.dino_backbone import DinoBackbone, get_backbone_out_dims
 from src.models.mas_model import MasModel
 
-MODEL_PATH = "path/to/final_model.pth"
+MODEL_PATH = "/kaggle/input/lightning-test/pytorch/default/1/final_model.pth"
 DATASET_PATH = "/kaggle/input/csiro-biomass/test.csv"
 IMG_BASE_PATH = "/kaggle/input/csiro-biomass/"
 METADATA_COLS = [
@@ -31,9 +31,12 @@ image_interpolate = lambda image: nn.functional.interpolate(
     align_corners=False,
 )
 
+def get_target_pred(id):
+    return TARGET_NAMES.index(id.split("__")[1])
+
 if __name__ == '__main__':
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    backbone = DinoBackbone("vit_large_patch14_dinov2")
+    backbone = DinoBackbone(device=device, model_name="vit_large_patch14_dinov2", pretrained=False)
     backbone_out_dims = get_backbone_out_dims(backbone)
     model_cfg = {
         "backbone": backbone,
@@ -61,6 +64,7 @@ if __name__ == '__main__':
                 interpolated_images = interpolated_images.unsqueeze(0)
 
             preds = model(interpolated_images, return_emb=False)
-            predictions_list.append([metadata["sample_id"], preds[1]])
+            sample_id = metadata["sample_id"][0]
+            predictions_list.append([sample_id, preds["preds"][0][get_target_pred(sample_id)].item()])
     pred_df = pd.DataFrame(predictions_list, columns=["sample_id","target"])
     pred_df.to_csv("submission.csv", index=False)

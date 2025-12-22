@@ -17,7 +17,7 @@ class Inference:
             model_path: Optional[str],
             model_cfg: Optional[Dict]
     ) -> MasModel:
-            checkpoint = torch.load(model_path, map_location=self.inference_cfg['device'])
+            checkpoint = torch.load(model_path, map_location=self.inference_cfg['device'], weights_only=False)
             model_cfg = {**model_cfg}
             model = MasModel(**model_cfg)
             if isinstance(checkpoint, dict) and 'state_dict' in checkpoint:
