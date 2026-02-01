@@ -80,8 +80,6 @@ class MultiTargetRegressorV2(nn.Module):
 
     def forward(self, images, targets=None):
 
-        batch_size = images.shape[0]
-
         dino_feats = self.dino_backbone(images)
         siglip_feats = self.siglip_backbone(images)
 

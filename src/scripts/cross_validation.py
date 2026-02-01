@@ -8,6 +8,7 @@ def cross_validate_predict(
         model_params,
         train_data,
         test_data,
+        emb_cols,
         sem_tr,
         sem_te,
         feature_engine,

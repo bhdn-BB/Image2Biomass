@@ -1,4 +1,3 @@
-import torch
 from backbone import Backbone
 import timm
 
